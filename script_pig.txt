@@ -1,0 +1,51 @@
+credits = LOAD 'credit_risk_dataset.csv'
+USING PigStorage(',')
+AS(person_age:int,
+person_income:int,
+person_home_ownership:chararray,
+person_emp_length:double,
+loan_intent:chararray,
+loan_grade:chararray,
+loan_amnt:int,
+loan_int_rate:double,
+loan_status:int,
+loan_percent_income:double,
+cb_person_default_on_file:chararray,
+cb_person_cred_hist_length:int);
+1)
+credits_non_rembourses = FILTER credits BY loan_status == 1;
+resultat = FOREACH credits_non_rembourses GENERATE
+SUM(credits_non_rembourses.loan_amnt) AS montant_total,
+AVG(credits_non_rembourses.person_emp_length) AS duree_moyenne;
+2)
+group_remboursement = GROUP credits BY loan_status;
+Nombre_remboursement = FOREACH group_remboursement GENERATE group
+ASstatus, COUNT(credits) AS nb;
+total = FOREACH Nombre_remboursement GENERATE SUM(counts.nb) AS total;
+pourc = FOREACH ( Nombre_remboursement, total)
+GENERATEstatus, (double)nb / total * 100 AS pourcentage;
+3)
+propriete_groupe = GROUP credits BY person_home_ownership;
+distribution = FOREACH propriete_groupe GENERATE
+group AS etat_propriete,
+COUNT(credits) AS nombre_clients;
+DUMPdistribution;
+4)
+credits_par_motif = GROUP credits BY loan_intent;
+nombre_par_motif = FOREACH credits_par_motif GENERATE
+group AS motif,
+COUNT(credits)AS nombre_credits;
+motifs_tries = ORDER nombre_par_motif BY nombre_credits DESC;
+top_3_motifs = LIMIT motifs_tries 3;
+DUMPtop_3_motifs;
+5)
+par_motif = GROUP credits BY loan_intent;
+stats = FOREACH par_motif GENERATE
+group AS loan_intent,
+COUNT(credits)AS total,
+SUM(credits.loan_status) AS nb_non_rembourse;
+resultat = FOREACH stats GENERATE
+loan_intent,total,
+(total- nb_non_rembourse) / total *100, AS pourcentaget_rembourse,
+nb_non_rembourse / total * 100, AS pourcentage_non_rembourse;
+DUMPresultat;
